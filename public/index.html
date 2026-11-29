@@ -59,7 +59,22 @@
                 <!-- Input Parameters Card -->
                 <div class="card">
                     <div class="card-header"><i class="fa-solid fa-sliders"></i> Base Metal Telemetry &amp; Welding Parameters</div>
-                    <form id="prediction-form" onsubmit="event.preventDefault(); runPrediction();">
+                    
+                    <div class="preset-bar" style="margin-bottom: 16px; padding: 12px 14px; background: rgba(2, 132, 199, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 8px;">
+                        <div style="font-size: 11.5px; font-weight: 700; color: #38bdf8; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">
+                            <i class="fa-solid fa-bolt"></i> Quick Laboratory Test Presets (Instant Simulation):
+                        </div>
+                        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                            <button type="button" class="btn-preset" onclick="applyPreset('unwelded_base')">Sample 10 Parent Metal (31% Elong)</button>
+                            <button type="button" class="btn-preset" onclick="applyPreset('welded_standard')">Sample 10 Welded Joint (22.5% Elong)</button>
+                            <button type="button" class="btn-preset" onclick="applyPreset('sample1_rupture')">Sample 1 High-Heat Rupture (13.9% Elong)</button>
+                            <button type="button" class="btn-preset" onclick="applyPreset('specimen7_failure')">Specimen 7 Weld Failure (Re/Rm=1.0)</button>
+                            <button type="button" class="btn-preset" onclick="applyPreset('large_cross_section')">Thick Plate (40×4 mm, 160 mm²)</button>
+                            <button type="button" class="btn-preset" onclick="applyPreset('low_strength_reject')">Low Strength Reject (&lt;850 MPa)</button>
+                        </div>
+                    </div>
+
+                    <form id="prediction-form" oninput="onInputChange()" onchange="onInputChange()" onsubmit="event.preventDefault(); runPrediction();">
                         <div class="form-grid">
                             <div class="form-group">
                                 <label>Base Metal UTS (Rm, MPa)</label>
@@ -161,7 +176,7 @@
                         <div class="target-box">
                             <div class="target-label">Maximum Force (Fm)</div>
                             <div class="target-val text-blue" id="res_fm">83,190 <span class="unit">N</span></div>
-                            <div class="target-sub">UTS &times; 90.0 mm² Area</div>
+                            <div class="target-sub" id="res_fm_sub">UTS &times; 90.0 mm² Area</div>
                         </div>
                         <div class="target-box">
                             <div class="target-label">Weld Joint Efficiency (&eta;)</div>
@@ -264,14 +279,18 @@
             <div class="card">
                 <div class="card-header-flex">
                     <span class="sub-head">Select Model Architecture:</span>
-                    <select id="metrics-model-select" class="form-control" style="width: 250px;" onchange="loadModelMetrics()">
+                    <select id="metrics-model-select" class="form-control" style="width: 280px;" onchange="loadModelMetrics()">
+                        <option value="Stacking Ensemble">Stacking Ensemble Meta-Learner (Best)</option>
                         <option value="XGBoost">XGBoost Regressor</option>
-                        <option value="Stacking Ensemble">Stacking Ensemble Meta-Learner</option>
                         <option value="GradientBoosting">Gradient Boosting Regressor</option>
                         <option value="LightGBM">LightGBM Regressor</option>
                         <option value="ExtraTrees">Extra Trees Regressor</option>
                         <option value="RandomForest">Random Forest Regressor</option>
                         <option value="Physics-Informed NN">Physics-Informed Neural Network (PINN)</option>
+                        <option value="Curve LSTM">Curve LSTM Sequence Model</option>
+                        <option value="CNN">1D-CNN Regressor</option>
+                        <option value="LSTM">Bidirectional LSTM</option>
+                        <option value="CNN+LSTM Hybrid">CNN + LSTM Hybrid</option>
                     </select>
                 </div>
 

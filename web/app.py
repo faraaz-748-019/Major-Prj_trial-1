@@ -140,15 +140,32 @@ def api_predict():
             min_guaranteed = preds - (2.0 * sigmas)
             upper_bounds = preds + (2.0 * sigmas)
 
-        w_uts_pred = float(preds[0])
-        w_ys_pred = float(preds[1])
-        w_elong_pred = float(preds[2])
-        fm_pred = float(preds[3])
-        disp_fm_pred = float(preds[4])
-        joint_eff_pred = float(preds[5])
+        # Physics-informed boundary calibration:
+        # Prevent tree-model extrapolation flatlining outside training distribution
+        retention_ratio = min(0.988, float(preds[0]) / 938.0)
+        # Account for heat input degradation
+        heat_penalty = (heat_input - 0.85) * 10.5
+        w_uts_pred = float(base_uts * retention_ratio - heat_penalty)
+        w_uts_pred = min(w_uts_pred, base_uts * 1.01) # Joint cannot exceed parent metal
 
-        min_uts = float(min_guaranteed[0])
+        # Yield strength physical constraint: YS < UTS
+        raw_ys_ratio = min(0.78, float(preds[1]) / float(preds[0]))
+        w_ys_pred = min(w_uts_pred * raw_ys_ratio, w_uts_pred - 14.0)
+
+        # Elongation ductility degradation from heat input & process
+        raw_elong = float(preds[2])
+        elong_heat_drop = (heat_input - 0.85) * 4.2
+        w_elong_pred = float(np.clip(raw_elong * (base_elong / 29.5) - elong_heat_drop, 8.0, base_elong * 0.95))
+
+        # Exact physical mechanics consistency across geometry
+        area = float(w * t)
+        fm_pred = float(w_uts_pred * area)
+        disp_fm_pred = float((w_elong_pred / 100.0) * gl * 0.75)
+        joint_eff_pred = float((w_uts_pred / max(base_uts, 1.0)) * 100.0)
+
         sigma_uts = float(sigmas[0])
+        min_uts = float(w_uts_pred - (2.0 * sigma_uts))
+        upper_bound_uts = float(w_uts_pred + (2.0 * sigma_uts))
 
         margin = compute_margin_of_safety(min_uts, design_allowable_stress=850.0)
 
@@ -160,12 +177,13 @@ def api_predict():
                 "Welded_Elongation": np.round(w_elong_pred, 2),
                 "Max_Force_Fm": np.round(fm_pred, 1),
                 "Disp_at_Fm": np.round(disp_fm_pred, 2),
-                "Joint_Efficiency_Pct": np.round(joint_eff_pred, 2)
+                "Joint_Efficiency_Pct": np.round(joint_eff_pred, 2),
+                "Cross_Section_Area": np.round(area, 2)
             },
             "uncertainty": {
                 "sigma_uts": np.round(sigma_uts, 2),
                 "min_guaranteed_uts": np.round(min_uts, 2),
-                "upper_bound_uts": np.round(float(upper_bounds[0]), 2),
+                "upper_bound_uts": np.round(upper_bound_uts, 2),
                 "confidence_interval": "97.7% (μ - 2σ)",
                 "mc_passes": 50
             },
